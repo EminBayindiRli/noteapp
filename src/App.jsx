@@ -1,7 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   Briefcase,
-  CheckSquare,
   Cloud,
   CloudOff,
   LayoutDashboard,
@@ -12,8 +11,8 @@ import {
   Repeat,
   Settings as SettingsIcon,
   Sun,
-  Target,
-  Wallet,
+  HandCoins,
+  KanbanSquare,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { spring } from './components/ui'
@@ -21,21 +20,19 @@ import { useStore } from './store'
 import { cn, today } from './utils'
 import Dashboard from './pages/Dashboard'
 import Clients from './pages/Clients'
-import Tasks from './pages/Tasks'
+import Board from './pages/Board'
 import Routines from './pages/Routines'
-import Finance from './pages/Finance'
-import Leads from './pages/Leads'
+import Debts from './pages/Debts'
 import Notes from './pages/Notes'
 import Settings from './pages/Settings'
 
 const PAGES = [
   { id: 'dashboard', label: 'Genel bakış', icon: LayoutDashboard, el: Dashboard },
+  { id: 'board', label: 'Yapılacaklar', icon: KanbanSquare, el: Board },
   { id: 'clients', label: 'Müşteriler', icon: Briefcase, el: Clients },
-  { id: 'tasks', label: 'Görevler', icon: CheckSquare, el: Tasks },
+  { id: 'debts', label: 'Borçlar', icon: HandCoins, el: Debts },
   { id: 'routines', label: 'Rutinler', icon: Repeat, el: Routines },
-  { id: 'finance', label: 'Para', icon: Wallet, el: Finance },
-  { id: 'leads', label: 'Müşteri arayışı', icon: Target, el: Leads },
-  { id: 'notes', label: 'Notlar', icon: NotebookPen, el: Notes },
+  { id: 'notes', label: 'Kendime notlar', icon: NotebookPen, el: Notes },
 ]
 
 export default function App() {
@@ -54,7 +51,7 @@ export default function App() {
 
   useEffect(() => {
     const h = (e) => {
-      if (e.ctrlKey && /^[1-8]$/.test(e.key)) {
+      if (e.ctrlKey && /^[1-7]$/.test(e.key)) {
         e.preventDefault()
         const all = [...PAGES, { id: 'settings' }]
         setPage(all[Number(e.key) - 1].id)
@@ -73,9 +70,9 @@ export default function App() {
 
   const counts = {
     clients: data.clients.filter((c) => c.status === 'devam' || c.status === 'teklif').length,
-    tasks: data.tasks.filter((t) => !t.done && t.due && t.due <= today()).length,
+    board: data.tasks.filter((t) => !t.clientId && t.stage === 'doing').length,
+    debts: data.debts.filter((d) => !d.paid).length,
     routines: data.routines.filter((r) => !r.log?.[today()]).length,
-    leads: data.leads.filter((l) => l.nextDate && l.nextDate <= today() && !['kazanildi', 'kaybedildi'].includes(l.status)).length,
   }
 
   const Current = page === 'settings' ? Settings : PAGES.find((p) => p.id === page).el

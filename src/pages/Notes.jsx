@@ -44,7 +44,7 @@ export default function Notes() {
       <div className="w-[290px] shrink-0 border-r border-line flex flex-col">
         <div className="px-4 pb-3 space-y-3">
           <div className="flex items-center justify-between">
-            <h1 className="text-[18px] font-semibold tracking-tight">Notlar</h1>
+            <h1 className="text-[18px] font-semibold tracking-tight">Kendime notlar</h1>
             <Button variant="primary" size="sm" icon={Plus} onClick={create} title="Ctrl+N">Yeni</Button>
           </div>
           <div className="relative">
@@ -53,7 +53,7 @@ export default function Notes() {
           </div>
         </div>
         <div className="flex-1 overflow-y-auto px-2 pb-3">
-          {list.length === 0 && <Empty icon={NotebookPen} title={data.notes.length ? 'Sonuç yok' : 'Not yok'} text={data.notes.length ? undefined : 'Fikirler, planlar, toplantı notları… (Ctrl+N)'} />}
+          {list.length === 0 && <Empty icon={NotebookPen} title={data.notes.length ? 'Sonuç yok' : 'Not yok'} text={data.notes.length ? undefined : 'Defterin boş. Yeni sayfa aç (Ctrl+N)'} />}
           <AnimatePresence initial={false}>
             {list.map((n) => (
               <motion.button
@@ -95,23 +95,36 @@ export default function Notes() {
                 />
               </div>
             </div>
-            <input
-              autoFocus={!note.title}
-              value={note.title}
-              onChange={(e) => edit({ title: e.target.value })}
-              placeholder="Başlık"
-              className="bg-transparent outline-none text-[26px] font-semibold tracking-tight placeholder:text-muted/50 mb-3"
-            />
-            <textarea
-              value={note.body}
-              onChange={(e) => edit({ body: e.target.value })}
-              placeholder="Yazmaya başla…"
-              className="flex-1 bg-transparent outline-none resize-none text-[14.5px] leading-[1.75] text-fg-2 placeholder:text-muted/50"
-            />
+            <div className="flex-1 min-h-0 flex flex-col rounded-2xl bg-surface border border-line shadow-card overflow-hidden">
+              <input
+                autoFocus={!note.title}
+                value={note.title}
+                onChange={(e) => edit({ title: e.target.value })}
+                placeholder="Başlık"
+                className="bg-transparent outline-none text-[24px] font-semibold tracking-tight placeholder:text-muted/50 px-8 pt-7 pb-3"
+              />
+              {/* Defter çizgileri: satır yüksekliği 28px ile hizalı */}
+              <textarea
+                value={note.body}
+                onChange={(e) => edit({ body: e.target.value })}
+                placeholder="Aklından geçenleri yaz…"
+                spellCheck={false}
+                className="flex-1 min-h-0 bg-transparent outline-none resize-none text-[15px] leading-[28px] text-fg-2 placeholder:text-muted/50 px-8 pb-8"
+                style={{
+                  backgroundImage: 'repeating-linear-gradient(to bottom, transparent 0, transparent 27px, var(--line) 27px, var(--line) 28px)',
+                  backgroundAttachment: 'local',
+                  backgroundPosition: '0 4px',
+                }}
+              />
+              <div className="px-8 py-2 border-t border-line text-[11px] text-muted tabular flex justify-between">
+                <span>{(note.body || '').trim() ? (note.body || '').trim().split(/\s+/).length : 0} kelime</span>
+                <span>Otomatik kaydedilir</span>
+              </div>
+            </div>
           </motion.div>
         ) : (
           <div className="flex-1 grid place-items-center">
-            <Empty icon={NotebookPen} title="Not seçilmedi" text="Genel notların, fikirlerin ve planların için." action={<Button variant="primary" icon={Plus} onClick={create}>Yeni not</Button>} />
+            <Empty icon={NotebookPen} title="Not seçilmedi" text="Kendine yazdığın notlar, fikirler, planlar. Not defteri gibi kullan." action={<Button variant="primary" icon={Plus} onClick={create}>Yeni not</Button>} />
           </div>
         )}
       </div>

@@ -6,6 +6,7 @@ export const emptyData = () => ({
   clients: [],
   tasks: [],
   routines: [],
+  debts: [],
   transactions: [],
   leads: [],
   notes: [],
@@ -15,11 +16,24 @@ export const emptyData = () => ({
 const StoreCtx = createContext(null)
 const LS_KEY = 'noteapp-data'
 
-const normalize = (loaded) => ({
-  ...emptyData(),
-  ...(loaded || {}),
-  settings: { ...emptyData().settings, ...(loaded?.settings || {}) },
-})
+// Eski sürüm verilerini yeni yapıya taşır. Hiçbir eski alanı silmez.
+const normalize = (loaded) => {
+  const d = {
+    ...emptyData(),
+    ...(loaded || {}),
+    settings: { ...emptyData().settings, ...(loaded?.settings || {}) },
+  }
+  // v1.2: genel görevler panoya (Yapılacak / Yapılıyor / Bitti) geçti
+  if (d.tasks.some((t) => !t.clientId && !t.stage)) {
+    const prio = { high: 0, med: 1, low: 2 }
+    const legacy = d.tasks
+      .filter((t) => !t.clientId && !t.stage)
+      .sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999') || (prio[a.priority] ?? 1) - (prio[b.priority] ?? 1))
+    const order = new Map(legacy.map((t, i) => [t.id, i]))
+    d.tasks = d.tasks.map((t) => (order.has(t.id) ? { ...t, stage: t.done ? 'done' : 'todo', order: order.get(t.id) } : t))
+  }
+  return d
+}
 
 export function StoreProvider({ children }) {
   const [data, setData] = useState(null)

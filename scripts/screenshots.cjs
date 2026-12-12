@@ -27,42 +27,34 @@ const demo = (theme) => ({
     { id: 'c4', name: 'Yoga Evi', service: 'Mobil uygulama', status: 'tamamlandi', budget: 35000, deadline: k(-15), createdAt: iso(-60), notes: [] },
   ],
   tasks: [
-    { id: 't1', title: 'Ana sayfa tasarımını gönder', done: false, priority: 'high', due: k(0), clientId: 'c1' },
-    { id: 't2', title: 'Ekim faturasını kes', done: false, priority: 'med', due: k(-1), clientId: '' },
-    { id: 't3', title: 'Chatbot demo videosu hazırla', done: false, priority: 'high', due: k(0), clientId: 'c2' },
-    { id: 't4', title: 'Portfolyoyu güncelle', done: false, priority: 'low', due: k(4), clientId: '' },
-    { id: 't5', title: 'Ürün yükleme şablonunu hazırla', done: false, priority: 'med', due: k(2), clientId: 'c3' },
-    { id: 't6', title: 'Domain yenile', done: true, priority: 'med', due: k(-2), clientId: '', doneAt: iso(-2) },
+    // Müşteriye bağlı işler (yalnızca müşteri sayfasında görünür)
+    { id: 'c-t1', title: 'Ana sayfa tasarımını gönder', done: false, clientId: 'c1' },
+    { id: 'c-t2', title: 'Chatbot demo videosu hazırla', done: false, clientId: 'c2' },
+    { id: 'c-t3', title: 'Ürün yükleme şablonunu hazırla', done: false, clientId: 'c3' },
+    // Genel pano
+    { id: 't1', title: 'Portfolyoyu güncelle', stage: 'todo', order: 0, done: false, clientId: '' },
+    { id: 't2', title: 'Instagram için 3 gönderi hazırla', stage: 'todo', order: 1, done: false, clientId: '' },
+    { id: 't3', title: 'Araba bakımı', stage: 'todo', order: 2, done: false, clientId: '' },
+    { id: 't4', title: 'AI chatbot paketi fiyat listesi', stage: 'doing', order: 0, done: false, clientId: '' },
+    { id: 't5', title: 'Ekim faturasını kes', stage: 'doing', order: 1, done: false, clientId: '' },
+    { id: 't6', title: 'Domain yenile', stage: 'done', order: 0, done: true, clientId: '' },
+    { id: 't7', title: 'Kira öde', stage: 'done', order: 1, done: true, clientId: '' },
   ],
   routines: [
     { id: 'r1', title: 'Sabah yürüyüşü', log: log(0, -1, -2, -3, -4, -6, -7, -8, -10, -11, -12) },
     { id: 'r2', title: '20 sayfa kitap', log: log(-1, -2, -4, -5, -8, -9, -13) },
     { id: 'r3', title: 'E-postaları kontrol et', log: log(0, -1, -2, -3, -4, -5, -6, -7, -8, -9) },
-    { id: 'r4', title: '3 yeni adaya ulaş', log: log(-1, -3, -6, -10) },
+    { id: 'r4', title: '10 yeni müşteriye mesaj at', log: log(-1, -3, -6, -10) },
   ],
+  debts: [
+    { id: 'd1', to: 'Kredi kartı', amount: 4200, note: 'Ayın 15\'i son gün', paid: false, createdAt: iso(-3) },
+    { id: 'd2', to: 'Ahmet', amount: 1500, note: 'Laptop tamiri', paid: false, createdAt: iso(-6) },
+    { id: 'd3', to: 'Mert', amount: 800, note: '', paid: true, paidAt: iso(-1), createdAt: iso(-10) },
+  ],
+  // Müşteri tahsilatları
   transactions: [
     { id: 'x1', type: 'income', amount: 10000, category: 'Kapora', note: 'Kahve Durağı kapora', date: k(0), clientId: 'c1' },
-    { id: 'x2', type: 'expense', amount: 850, category: 'Yazılım / abonelik', note: 'Figma', date: k(0) },
-    { id: 'x3', type: 'expense', amount: 1400, category: 'Market', note: 'Haftalık market', date: k(-1) },
     { id: 'x4', type: 'income', amount: 20000, category: 'Proje ödemesi', note: 'Atölye Mobilya 1. ödeme', date: k(-3), clientId: 'c3' },
-    { id: 'x5', type: 'expense', amount: 650, category: 'Hosting / domain', note: 'Sunucu', date: k(-4) },
-    { id: 'x6', type: 'expense', amount: 900, category: 'Yemek', note: 'Müşteri yemeği', date: k(-5) },
-    ...[-1, -2, -3, -4, -5].flatMap((m, i) => {
-      const d = new Date(); d.setDate(10); d.setMonth(d.getMonth() + m)
-      const dk = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-10`
-      return [
-        { id: 'pi' + i, type: 'income', amount: [32000, 18000, 41000, 26000, 22000][i], category: 'Proje ödemesi', note: 'Proje', date: dk },
-        { id: 'pe' + i, type: 'expense', amount: [9000, 11000, 8500, 12500, 7600][i], category: 'Kira / fatura', note: 'Giderler', date: dk },
-      ]
-    }),
-  ],
-  leads: [
-    { id: 'l1', name: 'Berber Ali', sector: 'Kuaför', contact: 'Ali Usta', phone: '0555 000 00 00', source: 'Instagram', status: 'iletisim', nextDate: k(0), nextStep: 'Örnek site gönder', note: 'Online randevu istiyor' },
-    { id: 'l2', name: 'Pilates Studio', sector: 'Spor', contact: 'Elif', phone: 'DM', source: 'Instagram', status: 'gorusme', nextDate: k(2), nextStep: 'Perşembe toplantı', note: '' },
-    { id: 'l3', name: 'Lezzet Pide', sector: 'Restoran', contact: '', phone: '0212 000 00 00', source: 'Google Maps', status: 'yeni', nextDate: '', nextStep: 'Ara', note: 'Sitesi yok' },
-    { id: 'l4', name: 'Güneş Emlak', sector: 'Emlak', contact: 'Hakan Bey', phone: '0533 000 00 00', source: 'Referans', status: 'teklif', nextDate: k(1), nextStep: 'Teklifi takip et', note: 'İlan sistemi + AI asistan' },
-    { id: 'l5', name: 'Mimoza Çiçekçilik', sector: 'Perakende', contact: 'Selin', phone: '', source: 'Yüz yüze', status: 'kazanildi', nextDate: '', nextStep: '', note: '' },
-    { id: 'l6', name: 'Kral Oto Yıkama', sector: 'Otomotiv', contact: '', phone: '', source: 'Soğuk arama', status: 'kaybedildi', nextDate: '', nextStep: '', note: 'Bütçe yok' },
   ],
   notes: [
     { id: 'no1', title: 'Hizmet paketleri', body: 'Başlangıç: tek sayfa site\nProfesyonel: çok sayfalı site + SEO\nAI paketi: site + WhatsApp chatbot', pinned: true, updatedAt: iso(0) },
@@ -72,10 +64,11 @@ const demo = (theme) => ({
 
 const shots = [
   { file: 'dashboard.png', page: 'dashboard', theme: 'light' },
+  { file: 'board.png', page: 'board', theme: 'light' },
   { file: 'clients.png', page: 'clients', theme: 'light' },
+  { file: 'debts.png', page: 'debts', theme: 'light' },
   { file: 'routines.png', page: 'routines', theme: 'light' },
-  { file: 'finance.png', page: 'finance', theme: 'light' },
-  { file: 'leads.png', page: 'leads', theme: 'light' },
+  { file: 'notes.png', page: 'notes', theme: 'light' },
   { file: 'dashboard-dark.png', page: 'dashboard', theme: 'dark' },
 ]
 

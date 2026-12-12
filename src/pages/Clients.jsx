@@ -216,7 +216,7 @@ function ClientDetail({ client, onDeleted }) {
     update((p) => ({
       ...p,
       clients: p.clients.filter((c) => c.id !== client.id),
-      tasks: p.tasks.map((t) => (t.clientId === client.id ? { ...t, clientId: '' } : t)),
+      tasks: p.tasks.filter((t) => t.clientId !== client.id), // müşterinin işleri genel listeye düşmesin
     }))
     onDeleted()
   }
@@ -397,7 +397,6 @@ function ClientDetail({ client, onDeleted }) {
           <Field label="Tutar (₺)"><Input autoFocus type="number" min="0" value={pay.amount} onChange={(e) => setPay({ ...pay, amount: e.target.value })} /></Field>
           <Field label="Tarih"><Input type="date" value={pay.date} onChange={(e) => setPay({ ...pay, date: e.target.value })} /></Field>
           <Field label="Açıklama"><Input value={pay.note} onChange={(e) => setPay({ ...pay, note: e.target.value })} placeholder="Örn. Kapora" /></Field>
-          <p className="text-[11.5px] text-muted">Bu tutar "Para" bölümüne gelir olarak da eklenir.</p>
           <button type="submit" hidden />
         </form>
       </Modal>

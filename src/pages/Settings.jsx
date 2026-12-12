@@ -138,8 +138,7 @@ export default function Settings() {
     ['Müşteri', data.clients.length],
     ['Görev', data.tasks.length],
     ['Rutin', data.routines.length],
-    ['Para hareketi', data.transactions.length],
-    ['Aday', data.leads.length],
+    ['Borç', data.debts.length],
     ['Not', data.notes.length],
   ]
 
@@ -162,7 +161,7 @@ export default function Settings() {
         <Card>
           <CardHeader title="Veriler" icon={Database} />
           <div className="px-4 pb-4 space-y-4">
-            <div className="grid grid-cols-6 gap-2">
+            <div className="grid grid-cols-5 gap-2">
               {stats.map(([l, n]) => (
                 <div key={l} className="rounded-lg bg-surface-2 p-2.5">
                   <div className="text-[17px] font-semibold tabular">{n}</div>
@@ -189,9 +188,10 @@ export default function Settings() {
           <CardHeader title="Kısayollar" icon={Keyboard} />
           <div className="px-4 pb-4 grid grid-cols-2 gap-x-8 gap-y-2 text-[12.5px]">
             {[
-              ['Ctrl + 1…7', 'Bölümler arası geçiş'],
-              ['Ctrl + 8', 'Ayarlar'],
-              ['Ctrl + N', 'Yeni not (Notlar bölümünde)'],
+              ['Ctrl + 1…6', 'Bölümler arası geçiş'],
+              ['Ctrl + 7', 'Ayarlar'],
+              ['Ctrl + N', 'Yeni sayfa (Kendime notlar)'],
+              ['Enter', 'Panoya kart ekle'],
               ['Ctrl + Enter', 'Müşteri notunu kaydet'],
               ['Esc', 'Pencereyi kapat'],
             ].map(([k, d]) => (

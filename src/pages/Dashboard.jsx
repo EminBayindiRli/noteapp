@@ -1,9 +1,9 @@
-import { AnimatePresence, motion } from 'framer-motion'
-import { ArrowRight, Briefcase, CalendarClock, CheckSquare, Phone, Repeat, TrendingDown, TrendingUp, Wallet } from 'lucide-react'
-import { Badge, Card, CardHeader, Checkbox, Empty, Ring, listItem } from '../components/ui'
-import { CLIENT_STATUS, LEAD_STATUS, PRIORITY, byValue } from '../constants'
+import { motion } from 'framer-motion'
+import { ArrowRight, Briefcase, CalendarClock, HandCoins, KanbanSquare, Repeat } from 'lucide-react'
+import { Badge, Card, CardHeader, Checkbox, Empty, Ring } from '../components/ui'
+import { CLIENT_STATUS, byValue } from '../constants'
 import { useStore } from '../store'
-import { cn, daysUntil, fmtMoney, greeting, monthKey, relDay, today } from '../utils'
+import { cn, daysUntil, fmtMoney, greeting, relDay, routineStreak, today } from '../utils'
 
 const container = { animate: { transition: { staggerChildren: 0.04 } } }
 const child = { initial: { opacity: 0, y: 10 }, animate: { opacity: 1, y: 0, transition: { duration: 0.25 } } }
@@ -11,26 +11,18 @@ const child = { initial: { opacity: 0, y: 10 }, animate: { opacity: 1, y: 0, tra
 export default function Dashboard({ go }) {
   const { data, patch } = useStore()
   const t = today()
-  const mk = monthKey()
 
   const routinesDone = data.routines.filter((r) => r.log?.[t]).length
-  const openTasks = data.tasks.filter((x) => !x.done)
-  const todayTasks = openTasks
-    .filter((x) => (x.due && x.due <= t) || (!x.due && x.priority === 'high'))
-    .sort((a, b) => (a.due || '9') .localeCompare(b.due || '9'))
-  const monthTx = data.transactions.filter((x) => x.date?.startsWith(mk))
-  const income = monthTx.filter((x) => x.type === 'income').reduce((s, x) => s + Number(x.amount), 0)
-  const expense = monthTx.filter((x) => x.type === 'expense').reduce((s, x) => s + Number(x.amount), 0)
+  const board = data.tasks.filter((x) => !x.clientId)
+  const doing = board.filter((x) => x.stage === 'doing').sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+  const todo = board.filter((x) => x.stage === 'todo')
+  const openDebts = data.debts.filter((d) => !d.paid)
+  const debtTotal = openDebts.reduce((s, d) => s + Number(d.amount || 0), 0)
   const activeClients = data.clients.filter((c) => c.status === 'devam' || c.status === 'teklif')
   const deadlines = data.clients
     .filter((c) => c.deadline && !['tamamlandi', 'iptal'].includes(c.status) && daysUntil(c.deadline) <= 14)
     .sort((a, b) => a.deadline.localeCompare(b.deadline))
-  const followUps = data.leads
-    .filter((l) => l.nextDate && l.nextDate <= t && !['kazanildi', 'kaybedildi'].includes(l.status))
-    .slice(0, 6)
-  const clientName = (id) => data.clients.find((c) => c.id === id)?.name
 
-  const toggleTask = (task, done) => patch('tasks', task.id, { done, doneAt: done ? new Date().toISOString() : null })
   const toggleRoutine = (r) =>
     patch('routines', r.id, (x) => {
       const log = { ...(x.log || {}) }
@@ -39,80 +31,92 @@ export default function Dashboard({ go }) {
       return { log }
     })
 
-  const name = data.settings.name
+  const name = data.settings.name?.trim()
+  const total = data.routines.length
 
   return (
-    <motion.div variants={container} initial="initial" animate="animate" className="px-10 pb-10 max-w-[1240px] mx-auto">
+    <motion.div variants={container} initial="initial" animate="animate" className="px-10 pb-10 max-w-[1180px] mx-auto">
       <motion.div variants={child} className="mb-7">
         <h1 className="text-[26px] font-semibold tracking-tight">
           {greeting()}
           {name ? `, ${name}` : ''}
         </h1>
         <p className="text-[13.5px] text-muted mt-1">
-          {todayTasks.length ? `Bugün ${todayTasks.length} görevin var` : 'Bugün için bekleyen görev yok'}
-          {data.routines.length ? ` · rutinlerin ${routinesDone}/${data.routines.length}` : ''}
+          {total ? `Rutinlerin ${routinesDone}/${total}` : 'Bugün de güzel bir gün'}
+          {doing.length ? ` · ${doing.length} iş yapılıyor` : ''}
         </p>
       </motion.div>
 
-      {/* Özet kartları */}
       <motion.div variants={child} className="grid grid-cols-4 gap-4 mb-5">
         <Stat
           icon={Repeat}
           label="Bugünkü rutin"
-          value={`${routinesDone}/${data.routines.length}`}
+          value={`${routinesDone}/${total}`}
           onClick={() => go('routines')}
-          extra={<Ring value={data.routines.length ? routinesDone / data.routines.length : 0} size={38} stroke={4} />}
+          extra={<Ring value={total ? routinesDone / total : 0} size={38} stroke={4} />}
         />
-        <Stat icon={CheckSquare} label="Açık görev" value={openTasks.length} hint={`${todayTasks.length} tanesi bugün`} onClick={() => go('tasks')} />
-        <Stat
-          icon={Wallet}
-          label="Bu ay net"
-          value={fmtMoney(income - expense)}
-          valueClass={income - expense < 0 ? 'text-bad' : ''}
-          hint={
-            <span className="flex gap-3">
-              <span className="flex items-center gap-1 text-ok"><TrendingUp size={12} />{fmtMoney(income)}</span>
-              <span className="flex items-center gap-1 text-bad"><TrendingDown size={12} />{fmtMoney(expense)}</span>
-            </span>
-          }
-          onClick={() => go('finance')}
-        />
+        <Stat icon={KanbanSquare} label="Yapılıyor" value={doing.length} hint={`${todo.length} kart sırada`} onClick={() => go('board')} />
+        <Stat icon={HandCoins} label="Kalan borç" value={fmtMoney(debtTotal)} hint={`${openDebts.length} ödenmemiş`} onClick={() => go('debts')} />
         <Stat icon={Briefcase} label="Aktif müşteri" value={activeClients.length} hint={`${data.clients.length} toplam`} onClick={() => go('clients')} />
       </motion.div>
 
-      <div className="grid grid-cols-[1.4fr_1fr] gap-5">
+      <div className="grid grid-cols-[1.15fr_1fr] gap-5">
+        <motion.div variants={child}>
+          <Card>
+            <CardHeader title="Günlük rutin" icon={Repeat} action={<Link onClick={() => go('routines')}>Düzenle</Link>} />
+            <div className="px-2 pb-2">
+              {total === 0 ? (
+                <Empty title="Rutin eklenmemiş" text="Spor, okuma, e-posta kontrolü gibi her gün yaptıklarını Rutinler bölümünden ekle." className="py-10" />
+              ) : (
+                data.routines.map((r) => {
+                  const on = !!r.log?.[t]
+                  const streak = routineStreak(r.log)
+                  return (
+                    <div
+                      key={r.id}
+                      onClick={() => toggleRoutine(r)}
+                      className="flex items-center gap-3 px-2.5 py-2.5 rounded-lg hover:bg-surface-2/60 cursor-pointer"
+                    >
+                      <Checkbox checked={on} onChange={() => toggleRoutine(r)} size={20} />
+                      <span className={cn('flex-1 text-[13.5px] transition-colors', on && 'text-muted line-through')}>{r.title}</span>
+                      {streak > 1 && <span className="text-[11.5px] text-warn tabular">{streak} gün</span>}
+                    </div>
+                  )
+                })
+              )}
+            </div>
+          </Card>
+        </motion.div>
+
         <div className="space-y-5">
           <motion.div variants={child}>
             <Card>
-              <CardHeader title="Bugün yapılacaklar" icon={CheckSquare} action={<Link onClick={() => go('tasks')}>Tümü</Link>} />
-              <div className="px-2 pb-2">
-                {todayTasks.length === 0 ? (
-                  <Empty title="Her şey yolunda" text="Bugüne ait ya da gecikmiş görev yok." className="py-8" />
+              <CardHeader title="Şu an yapılıyor" icon={KanbanSquare} action={<Link onClick={() => go('board')}>Pano</Link>} />
+              <div className="px-3 pb-3 space-y-2">
+                {doing.length === 0 ? (
+                  <Empty title="Yapılan iş yok" text="Panoda bir kartı Yapılıyor sütununa sürükle." className="py-8" />
                 ) : (
-                  <AnimatePresence initial={false}>
-                    {todayTasks.slice(0, 8).map((task) => (
-                      <motion.div key={task.id} {...listItem} className="flex items-center gap-3 px-2.5 py-2 rounded-lg hover:bg-surface-2/60">
-                        <Checkbox checked={task.done} onChange={(v) => toggleTask(task, v)} />
-                        <span className="flex-1 text-[13px] truncate">{task.title}</span>
-                        {task.clientId && <span className="text-[11.5px] text-muted truncate max-w-32">{clientName(task.clientId)}</span>}
-                        {task.priority === 'high' && <Badge tone="red">{byValue(PRIORITY, 'high').label}</Badge>}
-                        {task.due && <span className={cn('text-[11.5px] tabular', task.due < t ? 'text-bad' : 'text-muted')}>{relDay(task.due)}</span>}
-                      </motion.div>
-                    ))}
-                  </AnimatePresence>
+                  doing.slice(0, 6).map((x) => (
+                    <button
+                      key={x.id}
+                      onClick={() => go('board')}
+                      className="w-full text-left flex items-start gap-2.5 rounded-lg border border-line bg-surface px-3 py-2.5 text-[13px] hover:border-surface-3 transition-colors"
+                    >
+                      <span className="mt-1.5 size-1.5 rounded-full bg-accent shrink-0" />
+                      <span className="line-clamp-2">{x.title}</span>
+                    </button>
+                  ))
                 )}
               </div>
             </Card>
           </motion.div>
 
-          <motion.div variants={child}>
-            <Card>
-              <CardHeader title="Yaklaşan teslimler" icon={CalendarClock} action={<Link onClick={() => go('clients')}>Müşteriler</Link>} />
-              <div className="px-2 pb-2">
-                {deadlines.length === 0 ? (
-                  <Empty title="Yakın teslim yok" text="Önümüzdeki 14 günde teslim tarihi olan iş yok." className="py-8" />
-                ) : (
-                  deadlines.map((c) => {
+          {deadlines.length > 0 && (
+            <motion.div variants={child}>
+              <Card>
+                <CardHeader title="Yaklaşan teslimler" icon={CalendarClock} action={<Link onClick={() => go('clients')}>Müşteriler</Link>} />
+                <div className="px-2 pb-2">
+                  {deadlines.map((c) => {
                     const st = byValue(CLIENT_STATUS, c.status)
                     const n = daysUntil(c.deadline)
                     return (
@@ -127,64 +131,16 @@ export default function Dashboard({ go }) {
                           <div className="text-[11.5px] text-muted truncate">{c.service || c.company}</div>
                         </div>
                         <Badge tone={st.tone} dot>{st.label}</Badge>
-                        <span className={cn('text-[12px] w-24 text-right tabular', n < 0 ? 'text-bad' : n <= 3 ? 'text-warn' : 'text-muted')}>
+                        <span className={cn('text-[12px] w-20 text-right tabular', n < 0 ? 'text-bad' : n <= 3 ? 'text-warn' : 'text-muted')}>
                           {relDay(c.deadline)}
                         </span>
                       </button>
                     )
-                  })
-                )}
-              </div>
-            </Card>
-          </motion.div>
-        </div>
-
-        <div className="space-y-5">
-          <motion.div variants={child}>
-            <Card>
-              <CardHeader title="Günlük rutin" icon={Repeat} action={<Link onClick={() => go('routines')}>Düzenle</Link>} />
-              <div className="px-2 pb-2">
-                {data.routines.length === 0 ? (
-                  <Empty title="Rutin eklenmemiş" text="Spor, okuma, e-posta kontrolü gibi her gün yaptıklarını ekle." className="py-8" />
-                ) : (
-                  data.routines.map((r) => (
-                    <div
-                      key={r.id}
-                      onClick={() => toggleRoutine(r)}
-                      className="flex items-center gap-3 px-2.5 py-2 rounded-lg hover:bg-surface-2/60 cursor-pointer"
-                    >
-                      <Checkbox checked={!!r.log?.[t]} onChange={() => toggleRoutine(r)} />
-                      <span className={cn('text-[13px] transition-colors', r.log?.[t] && 'text-muted line-through')}>{r.title}</span>
-                    </div>
-                  ))
-                )}
-              </div>
-            </Card>
-          </motion.div>
-
-          <motion.div variants={child}>
-            <Card>
-              <CardHeader title="Takip edilecek adaylar" icon={Phone} action={<Link onClick={() => go('leads')}>Liste</Link>} />
-              <div className="px-2 pb-2">
-                {followUps.length === 0 ? (
-                  <Empty title="Bugün takip yok" text="Aday listesinde 'Sonraki takip' tarihi gelenler burada görünür." className="py-8" />
-                ) : (
-                  followUps.map((l) => {
-                    const st = byValue(LEAD_STATUS, l.status)
-                    return (
-                      <div key={l.id} className="flex items-center gap-3 px-2.5 py-2 rounded-lg">
-                        <div className="flex-1 min-w-0">
-                          <div className="text-[13px] font-medium truncate">{l.name || 'İsimsiz'}</div>
-                          <div className="text-[11.5px] text-muted truncate">{l.nextStep || l.sector}</div>
-                        </div>
-                        <Badge tone={st.tone}>{st.label}</Badge>
-                      </div>
-                    )
-                  })
-                )}
-              </div>
-            </Card>
-          </motion.div>
+                  })}
+                </div>
+              </Card>
+            </motion.div>
+          )}
         </div>
       </div>
     </motion.div>
